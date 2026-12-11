@@ -29,6 +29,24 @@ each("figure[data-src]", function (f) {
 });
 each("[data-credit]", function (e) { e.append(cred(e.dataset.credit)); });
 
+// Turns licence names such as "CC BY-SA 4.0" into links to the licence text.
+function withLicences(text) {
+  var frag = document.createDocumentFragment(), last = 0, m;
+  var re = /CC BY(-SA)? (\d\.\d)|CC0|Public domain|OFL/g;
+  while ((m = re.exec(text))) {
+    var url = m[0] === "CC0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
+            : m[0] === "Public domain" ? "https://creativecommons.org/publicdomain/mark/1.0/"
+            : m[0] === "OFL" ? "https://openfontlicense.org/"
+            : "https://creativecommons.org/licenses/by" + (m[1] ? "-sa" : "") + "/" + m[2] + "/";
+    frag.append(text.slice(last, m.index));
+    var a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = m[0];
+    frag.append(a);
+    last = m.index + m[0].length;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
 // ---- Picture and media credit list, built from the credits written under each picture ----
 // To make a file name a link, add data-link="https://..." to its <figure> (or to the credit <p>).
 var cl = document.getElementById("credits");
@@ -41,7 +59,8 @@ each("figure[data-src], [data-credit]", function (el) {
   var label = document.createElement(el.dataset.link ? "a" : "span");
   label.textContent = name;
   if (el.dataset.link) { label.href = el.dataset.link; label.target = "_blank"; label.rel = "noopener"; }
-  li.append(label, ": © " + full.textContent);
+  li.append(label, ": © ");
+  li.append(withLicences(full.textContent));
   cl.append(li);
 });
 
@@ -191,7 +210,8 @@ addEventListener("scroll", tint, { passive: true }); addEventListener("resize", 
 document.getElementById("dl").onclick = function () {
   var refs = [].map.call(document.querySelectorAll("#refs li"), function (li) { return li.textContent.trim(); });
   var creds = [].map.call(document.querySelectorAll("#credits li"), function (li) {
-    var a = li.querySelector("a"); return li.textContent.trim() + (a ? " (" + a.href + ")" : "");
+    var urls = [].map.call(li.querySelectorAll("a"), function (a) { return a.href; });
+    return li.textContent.trim() + (urls.length ? " (" + urls.join("; ") + ")" : "");
   });
   var txt = "References\n\n" + refs.join("\n\n") + "\n\nImage and media credits\n\n" + creds.join("\n");
   var a = document.createElement("a");
