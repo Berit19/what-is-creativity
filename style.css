@@ -122,3 +122,23 @@ figure.big img{max-height:60vh;max-height:60dvh}
 .pick img{max-height:45vh;max-height:45dvh;object-fit:contain}
 .pair figure{flex:1 1 0;min-width:0}
 .pair figure img{height:auto;max-height:45vh;max-height:45dvh;object-fit:contain}
+
+#credits{text-align:left;list-style:none;padding:0}
+#credits li{margin-bottom:10px;font-size:.9rem;line-height:1.5}
+
+/* ---- extras: heading font, progress line, polaroids, typewriter ---- */
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/playfair-display-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:600;font-display:swap;src:url(fonts/playfair-display-latin-600-italic.woff2) format("woff2")}
+h1,h2,h3{font-family:"Playfair Display",Georgia,"Times New Roman",serif;font-weight:600}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--fg);opacity:.85;z-index:50}
+body:not(.in) #progress{display:none}
+figure.polaroid{background:#fff;padding:10px 10px 8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+figure.polaroid img{border-radius:0}
+figure.polaroid .cr{color:#333}
+figure.polaroid.missing::before{color:#333}
+figure.polaroid:nth-child(odd){rotate:-3deg}
+figure.polaroid:nth-child(even){rotate:2.5deg}
+figure.polaroid:nth-child(3n){rotate:-1.5deg}
+figure.polaroid:hover{box-shadow:0 14px 32px rgba(0,0,0,.45)}
+.type .c{opacity:0}
+.type .c.on{opacity:1}

@@ -29,6 +29,22 @@ each("figure[data-src]", function (f) {
 });
 each("[data-credit]", function (e) { e.append(cred(e.dataset.credit)); });
 
+// ---- Picture and media credit list, built from the credits written under each picture ----
+// To make a file name a link, add data-link="https://..." to its <figure> (or to the credit <p>).
+var cl = document.getElementById("credits");
+each("figure[data-src], [data-credit]", function (el) {
+  var full = el.querySelector(".full");
+  if (!full) return;
+  var name = el.dataset.src || el.dataset.name || ("Music: " + el.dataset.audio);
+  if (cl.querySelector('[data-n="' + name + '"]')) return;          // every file is listed once
+  var li = document.createElement("li"); li.dataset.n = name;
+  var label = document.createElement(el.dataset.link ? "a" : "span");
+  label.textContent = name;
+  if (el.dataset.link) { label.href = el.dataset.link; label.target = "_blank"; label.rel = "noopener"; }
+  li.append(label, ": © " + full.textContent);
+  cl.append(li);
+});
+
 // ---- Sound: prepared on the first key press / click, played later ----
 var SND = {}, audioReady = false;
 function load(f) {
@@ -108,8 +124,19 @@ document.getElementById("explore").onclick = function () {
 };
 
 // ---- Fade blocks in; pictures with text appear one by one, 2 seconds apart ----
+// ---- Typewriter: key questions type themselves out when they appear ----
+each(".type", function (el) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var t = el.textContent; el.setAttribute("aria-label", t);
+  el.innerHTML = '<span aria-hidden="true">' + [].map.call(t, function (ch) { return '<span class="c">' + ch + "</span>"; }).join("") + "</span>";
+});
+function typeIt(el) {
+  var cs = el.querySelectorAll(".c"), n = 0;
+  var iv = setInterval(function () { if (n >= cs.length) clearInterval(iv); else cs[n++].classList.add("on"); }, 55);
+}
+
 var io = new IntersectionObserver(function (es) {
-  es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); if (e.target.classList.contains("type")) typeIt(e.target); } });
 }, { threshold: 0.25 });
 each(".reveal", function (el, i) { el.style.transitionDelay = (i % 4) * 0.12 + "s"; io.observe(el); });
 each(".seq", function (g) {
@@ -123,13 +150,11 @@ each(".seq", function (g) {
 each("video.gate", function (v) {
   function done() { v.controls = true; unlock(); }
   v.onended = done; v.onerror = done;
-  var src = v.querySelectorAll("source");
-  src[src.length - 1].addEventListener("error", done);
+  var srcs = v.querySelectorAll("source"); srcs[srcs.length - 1].addEventListener("error", done);
   new IntersectionObserver(function (es, o) {
     if (!es[0].isIntersecting) return; o.disconnect();
     v.parentNode.scrollIntoView({ behavior: "smooth", block: "center" });
     setTimeout(function () {
-      lock();
       v.play().catch(function () { v.muted = true; return v.play(); }).catch(done);
       setTimeout(function () { if (v.readyState === 0) done(); }, 6000);
     }, 600);
@@ -154,6 +179,7 @@ each(".pick", function (b) {
 var stops = [[10,26,69],[22,61,130],[42,98,168],[91,143,201],[155,191,227],[214,233,250]];
 function tint() {
   var max = root.scrollHeight - innerHeight, p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  var pg = document.getElementById("progress"); if (pg) pg.style.width = (p * 100) + "%";
   var x = p * (stops.length - 1), i = Math.min(Math.floor(x), stops.length - 2), t = x - i;
   var c = [0, 1, 2].map(function (k) { return Math.round(stops[i][k] + (stops[i + 1][k] - stops[i][k]) * t); });
   root.style.setProperty("--bg", "rgb(" + c.join(",") + ")");
@@ -163,8 +189,12 @@ addEventListener("scroll", tint, { passive: true }); addEventListener("resize", 
 
 // ---- Download the reference list ----
 document.getElementById("dl").onclick = function () {
-  var items = [].map.call(document.querySelectorAll("#refs li"), function (li) { return li.textContent.trim(); });
+  var refs = [].map.call(document.querySelectorAll("#refs li"), function (li) { return li.textContent.trim(); });
+  var creds = [].map.call(document.querySelectorAll("#credits li"), function (li) {
+    var a = li.querySelector("a"); return li.textContent.trim() + (a ? " (" + a.href + ")" : "");
+  });
+  var txt = "References\n\n" + refs.join("\n\n") + "\n\nImage and media credits\n\n" + creds.join("\n");
   var a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["References\n\n" + items.join("\n\n")], { type: "text/plain" }));
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));
   a.download = "references.txt"; a.click();
 };
